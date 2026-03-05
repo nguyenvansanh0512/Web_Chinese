@@ -130,70 +130,182 @@ const db = firebase.firestore();
 // 2. KHAI BÁO BIẾN TOÀN CỤC
 let globalVocabList = []; // Lưu danh sách từ vựng để dùng cho ô Tìm kiếm
 let editingId = null;     // Đánh dấu xem người dùng đang Sửa thẻ nào (nếu null là đang Thêm mới)
+let currentPage = 1;
+const itemsPerPage = 4; // Bạn muốn 4 nhóm ngày hoặc 4 thẻ mỗi trang thì chỉnh ở đây
 
 // Danh sách từ vựng gốc (Luôn hiển thị đầu tiên)
-const defaultVocab = [
-    { id: 'default_1', hanzi: "你好", pinyin: "nǐ hǎo", mean: "Xin chào" },
-    { id: 'default_2', hanzi: "谢谢", pinyin: "xiè xie", mean: "Cảm ơn" },
-    { id: 'default_3', hanzi: "对不起", pinyin: "duì bu qǐ", mean: "Xin lỗi" }
-];
+
 
 // 3. LẮNG NGHE DỮ LIỆU TỪ ĐÁM MÂY (Real-time)
+// 3. LẮNG NGHE DỮ LIỆU TỪ ĐÁM MÂY (Real-time)
+// Thêm biến này vào phần khai báo biến toàn cục (đầu file)
+let currentFilteredList = []; 
+
+// Cập nhật hàm lắng nghe Firebase
+// Cập nhật hàm lắng nghe Firebase
 db.collection("my_vocabularies").orderBy("timestamp", "desc").onSnapshot((snapshot) => {
     const cloudVocab = [];
     snapshot.forEach((doc) => {
-        cloudVocab.push({
-            id: doc.id, // Lấy ID sinh tự động của Firebase để làm cơ sở Sửa/Xóa
-            ...doc.data()
-        });
+        const data = doc.data();
+        let dateStr = data.timestamp ? data.timestamp.toDate().toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN');
+        cloudVocab.push({ id: doc.id, dateGroup: dateStr, ...data });
     });
     
-    // Gộp từ mặc định và từ trên mây lại
-    globalVocabList = [...defaultVocab, ...cloudVocab];
-    renderFlashcards(globalVocabList); // Vẽ ra màn hình
+    // THAY ĐỔI TẠI ĐÂY: Chỉ lấy cloudVocab, không lấy defaultVocabWithDate nữa
+    globalVocabList = cloudVocab; 
+    
+    // Cập nhật danh sách đang hiển thị và vẽ lại
+    currentFilteredList = globalVocabList;
+    renderFlashcards(currentFilteredList);
 });
 
-// 4. HÀM VẼ GIAO DIỆN THẺ (Có nút Sửa/Xóa)
+// Cập nhật hàm vẽ Flashcards (Sửa lỗi logic phân trang)
 function renderFlashcards(dataList) {
+    currentFilteredList = dataList;
     const vocabContainer = document.getElementById('vocabContainer');
     vocabContainer.innerHTML = ''; 
 
     if (dataList.length === 0) {
-        vocabContainer.innerHTML = "<p>Không tìm thấy từ vựng nào.</p>";
+        vocabContainer.innerHTML = "<p style='text-align:center; padding:20px;'>Không tìm thấy từ vựng nào.</p>";
         return;
     }
 
+    // 1. NHÓM TẤT CẢ DỮ LIỆU THEO NGÀY
+    const groupedData = {};
     dataList.forEach(word => {
+        const date = word.dateGroup || "Mặc định";
+        if (!groupedData[date]) groupedData[date] = [];
+        groupedData[date].push(word);
+    });
+
+    // 2. TẠO DANH SÁCH CÁC "TRANG THỰC TẾ" (Mỗi trang tối đa 4 thẻ và phải cùng 1 ngày)
+    let finalPages = [];
+    const dateKeys = Object.keys(groupedData); // Các ngày đã có
+
+    dateKeys.forEach(date => {
+        const wordsInDate = groupedData[date];
+        // Chia các từ trong ngày này thành từng nhóm 4 từ
+        for (let i = 0; i < wordsInDate.length; i += itemsPerPage) {
+            finalPages.push({
+                date: date,
+                words: wordsInDate.slice(i, i + itemsPerPage)
+            });
+        }
+    });
+
+    // 3. XỬ LÝ CHUYỂN TRANG
+    const totalPages = finalPages.length;
+    if (currentPage > totalPages) currentPage = totalPages || 1;
+
+    // Lấy dữ liệu của trang hiện tại sau khi đã chia nhỏ
+    const currentPageData = finalPages[currentPage - 1];
+    const { date, words } = currentPageData;
+
+    // 4. HIỂN THỊ GIAO DIỆN
+    const section = document.createElement('div');
+    section.className = 'vocab-section';
+    section.style.width = "100%";
+    
+    section.innerHTML = `
+        <div style="text-align: center; margin-bottom: 20px;">
+            <div class="date-header" style="background:#e53935; color:white; padding:8px 20px; border-radius:25px; display:inline-block; font-weight:bold; font-size: 16px;">
+                📅 Ngày: ${date}
+            </div>
+            <p style="margin-top: 5px; color: #666; font-size: 0.8rem;">(Đang xem thẻ ${((currentPage-1)*itemsPerPage)+1} đến ${Math.min(currentPage*itemsPerPage, dataList.length)} trong tổng số)</p>
+        </div>`;
+    
+    const grid = document.createElement('div');
+    grid.className = 'flashcard-container'; 
+
+    words.forEach(word => {
         const card = document.createElement('div');
         card.className = 'flashcard';
-        
-        // Cài đặt sự kiện lật thẻ
         card.onclick = function(e) {
-            // Rất quan trọng: Nếu người dùng bấm vào các Nút (Sửa/Xóa/Nghe) thì KHÔNG lật thẻ
             if(e.target.tagName === 'BUTTON') return; 
             this.classList.toggle('flipped');
         };
-
-        // Giao diện Thẻ: Thêm cụm nút Sửa, Xóa và Nghe lại
         card.innerHTML = `
             <div class="flashcard-inner">
                 <div class="flashcard-front">
                     <h3>${word.hanzi}</h3>
                     <p>${word.pinyin}</p>
-                    ${!word.id.startsWith('default_') ? `
                     <div class="card-actions">
-                        <button class="btn-edit" onclick="editVocab('${word.id}', '${word.hanzi}', '${word.pinyin}', '${word.mean}')">✏️ Sửa</button>
-                        <button class="btn-delete" onclick="deleteVocab('${word.id}')">🗑️ Xóa</button>
-                    </div>` : ''} </div>
-                <div class="flashcard-back">
-                    ${word.mean}
-                    <br><br>
-                    <button class="btn-listen" onclick="speakChinese('${word.hanzi}')">🔊 Nghe Lại</button>
+                        <button class="btn-edit" onclick="editVocab('${word.id}', '${word.hanzi}', '${word.pinyin}', '${word.mean}')">✏️</button>
+                        <button class="btn-delete" onclick="deleteVocab('${word.id}')">🗑️</button>
+                    </div>
                 </div>
-            </div>
-        `;
-        vocabContainer.appendChild(card);
+                <div class="flashcard-back">
+                    <div style="padding: 10px; font-size: 1.1rem;">${word.mean}</div>
+                    <button class="btn-listen" onclick="speakChinese('${word.hanzi}')">🔊 Nghe</button>
+                </div>
+            </div>`;
+        grid.appendChild(card);
     });
+
+    section.appendChild(grid);
+    vocabContainer.appendChild(section);
+
+    // 5. HIỂN THỊ NÚT CHUYỂN TRANG
+    if (totalPages > 1) {
+        renderPaginationControls(totalPages);
+    }
+}
+
+// Cập nhật hàm chuyển trang (Sửa lỗi mất kết quả tìm kiếm)
+function changePage(step) {
+    currentPage += step;
+    renderFlashcards(currentFilteredList);
+    
+    // Cuộn lên đầu danh sách từ vựng để người dùng biết đã sang trang mới
+    const anchor = document.querySelector('.search-group');
+    if (anchor) {
+        anchor.scrollIntoView({ behavior: 'smooth' });
+    }
+}
+
+// Cập nhật hàm tìm kiếm (Reset trang về 1)
+function searchVocab() {
+    currentPage = 1; // Luôn về trang 1 khi tìm kiếm mới
+    const keyword = document.getElementById('searchInput').value.toLowerCase();
+    const dateValue = document.getElementById('searchDate').value;
+
+    let searchDateStr = "";
+    if (dateValue) {
+        const d = new Date(dateValue);
+        searchDateStr = d.toLocaleDateString('vi-VN'); 
+    }
+
+    const filteredList = globalVocabList.filter(word => {
+        const matchText = (word.hanzi || "").toLowerCase().includes(keyword) ||
+                          (word.pinyin || "").toLowerCase().includes(keyword) ||
+                          (word.mean || "").toLowerCase().includes(keyword);
+        const matchDate = (searchDateStr === "") || (word.dateGroup === searchDateStr);
+        return matchText && matchDate;
+    });
+
+    renderFlashcards(filteredList);
+}
+// Hàm vẽ nút chuyển trang
+function renderPaginationControls(totalPages) {
+    const vocabContainer = document.getElementById('vocabContainer');
+    const nav = document.createElement('div');
+    nav.className = 'pagination-nav';
+    nav.style.cssText = "display: flex; justify-content: center; gap: 15px; margin-top: 30px; width: 100%; align-items: center; padding-bottom: 40px;";
+
+    nav.innerHTML = `
+        <button onclick="changePage(-1)" ${currentPage === 1 ? 'disabled style="background:#ccc"' : 'style="background:#e53935; color:white;"'}>◀ Trước</button>
+        <span style="font-size: 14px; font-weight: bold;">Trang ${currentPage} / ${totalPages}</span>
+        <button onclick="changePage(1)" ${currentPage === totalPages ? 'disabled style="background:#ccc"' : 'style="background:#e53935; color:white;"'}>Sau ▶</button>
+    `;
+    vocabContainer.appendChild(nav);
+}
+
+// Hàm xử lý chuyển trang
+function changePage(step) {
+    currentPage += step;
+    renderFlashcards(globalVocabList);
+    // Cuộn lên đầu danh sách để dễ nhìn
+    document.getElementById('vocabContainer').scrollIntoView({ behavior: 'smooth' });
 }
 
 // 5. HÀM LƯU TỪ VỰNG (Gộp chung logic Thêm Mới và Cập Nhật)
@@ -319,19 +431,42 @@ function deleteVocab(id) {
 }
 
 // 9. HÀM TÌM KIẾM THÔNG MINH
+// 9. HÀM TÌM KIẾM THÔNG MINH (Kết hợp Text và Ngày)
 function searchVocab() {
-    // Lấy chữ người dùng gõ vào ô tìm kiếm và chuyển thành chữ thường
+    // Lấy giá trị từ 2 ô nhập liệu
     const keyword = document.getElementById('searchInput').value.toLowerCase();
-    
-    // Lọc trong danh sách tổng: Có chứa trong Hán Tự, hoặc Pinyin, hoặc Nghĩa thì giữ lại
-    const filteredList = globalVocabList.filter(word => 
-        word.hanzi.toLowerCase().includes(keyword) ||
-        word.pinyin.toLowerCase().includes(keyword) ||
-        word.mean.toLowerCase().includes(keyword)
-    );
-    
+    const dateValue = document.getElementById('searchDate').value; // Định dạng mặc định của lịch là YYYY-MM-DD
+
+    // Ép kiểu ngày trên lịch về cùng chuẩn 'vi-VN' (DD/MM/YYYY) giống dữ liệu Firebase
+    let searchDateStr = "";
+    if (dateValue) {
+        const d = new Date(dateValue);
+        searchDateStr = d.toLocaleDateString('vi-VN'); 
+    }
+
+    // Tiến hành lọc dữ liệu
+    const filteredList = globalVocabList.filter(word => {
+        // 1. Kiểm tra xem có khớp chữ không
+        const matchText = word.hanzi.toLowerCase().includes(keyword) ||
+                          word.pinyin.toLowerCase().includes(keyword) ||
+                          word.mean.toLowerCase().includes(keyword);
+        
+        // 2. Kiểm tra xem có khớp ngày không (Nếu không chọn ngày thì auto pass)
+        const matchDate = (searchDateStr === "") || (word.dateGroup === searchDateStr);
+
+        // Phải thỏa mãn CẢ 2 điều kiện thì mới hiển thị
+        return matchText && matchDate;
+    });
+
     // Vẽ lại màn hình với danh sách đã lọc
     renderFlashcards(filteredList);
+}
+
+// 10. HÀM HỦY LỌC (Reset lại bộ tìm kiếm)
+function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('searchDate').value = '';
+    renderFlashcards(globalVocabList); // Trả lại toàn bộ thẻ ban đầu
 }
 
 async function fetchTranslation(text, fromLang, toLang) {

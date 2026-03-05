@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Học Tiếng Trung Cùng Dev</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <header>
         <h1>🏮 Trạm Học Tiếng Trung 🏮</h1>
@@ -14,24 +16,51 @@
 
     <main>
         <section class="module">
-            <h2>1. Dịch Nhanh (Việt ➔ Trung)</h2>
+            <h2>1. Công Cụ Dịch Đa Năng</h2>
+
+            <div class="translate-controls">
+                <select id="langPair">
+                    <option value="vi|zh-CN">🇻🇳 Việt ➔ 🇨🇳 Trung</option>
+                    <option value="zh-CN|vi">🇨🇳 Trung ➔ 🇻🇳 Việt</option>
+                </select>
+            </div>
+
             <div class="translate-box">
-                <input type="text" id="inputText" placeholder="Nhập câu tiếng Việt vào đây...">
+                <input type="text" id="inputText" placeholder="Nhập văn bản cần dịch vào đây...">
                 <button onclick="translateText()">Dịch ngay</button>
             </div>
-            <div id="translateResult" class="result-box">Kết quả sẽ hiển thị ở đây...</div>
+
+            <div class="result-container">
+                <div id="translateResult" class="result-box">Kết quả sẽ hiển thị ở đây...</div>
+                <div class="action-buttons">
+                    <button class="icon-btn" onclick="speakResult()" title="Nghe phát âm">🔊 Nghe</button>
+                    <button class="icon-btn" onclick="copyResult()" title="Sao chép kết quả">📋 Copy</button>
+                </div>
+            </div>
         </section>
 
         <section class="module">
             <h2>2. Bảng Chữ Cái & Phát Âm</h2>
             <p>💡 <i>Nhấn vào từng ô để nghe trình duyệt đọc phát âm chuẩn.</i></p>
             <div class="pinyin-grid" id="pinyinContainer">
-                </div>
+            </div>
         </section>
 
         <section class="module">
-            <h2>3. Thẻ Từ Vựng (Flashcards)</h2>
-            <p>💡 <i>Nhấn vào thẻ để lật xem nghĩa tiếng Việt.</i></p>
+            <h2>3. Sổ Tay Từ Vựng Của Tôi</h2>
+            
+            <div class="search-box" style="margin-bottom: 15px;">
+                <input type="text" id="searchInput" placeholder="🔍 Nhập chữ Hán, Pinyin hoặc Nghĩa để tìm nhanh..." onkeyup="searchVocab()" style="width: 100%; padding: 12px; border-radius: 6px; border: 2px solid #e53935;">
+            </div>
+
+            <div class="add-vocab-form">
+                <input type="text" id="newHanzi" placeholder="Chữ Hán (VD: 爱)">
+                <input type="text" id="newPinyin" placeholder="Pinyin (VD: ài)">
+                <input type="text" id="newMean" placeholder="Nghĩa (VD: Yêu)">
+                <button id="saveBtn" onclick="saveVocab()">➕ Thêm Thẻ</button> 
+                <button id="cancelBtn" onclick="cancelEdit()" style="display: none; background: #999;">❌ Hủy</button>
+            </div>
+
             <div class="flashcard-container" id="vocabContainer">
                 </div>
         </section>
@@ -39,11 +68,18 @@
         <section class="module">
             <h2>4. Luyện Nghe Thực Tế</h2>
             <div class="video-container">
-                <iframe src="https://www.youtube.com/embed/5D3HnBtoTks" title="Luyện nghe tiếng Trung" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                <iframe src="https://www.youtube.com/embed/5D3HnBtoTks" title="Luyện nghe tiếng Trung" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen></iframe>
             </div>
         </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
     <script src="script.js"></script>
 </body>
+
 </html>

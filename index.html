@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Tiếng Trung Cùng Dev</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🏮 Trạm Học Tiếng Trung 🏮</h1>
+        <p>Giao diện được code riêng dành cho bạn bè</p>
+    </header>
+
+    <main>
+        <section class="module">
+            <h2>1. Dịch Nhanh (Việt ➔ Trung)</h2>
+            <div class="translate-box">
+                <input type="text" id="inputText" placeholder="Nhập câu tiếng Việt vào đây...">
+                <button onclick="translateText()">Dịch ngay</button>
+            </div>
+            <div id="translateResult" class="result-box">Kết quả sẽ hiển thị ở đây...</div>
+        </section>
+
+        <section class="module">
+            <h2>2. Bảng Chữ Cái & Phát Âm</h2>
+            <p>💡 <i>Nhấn vào từng ô để nghe trình duyệt đọc phát âm chuẩn.</i></p>
+            <div class="pinyin-grid" id="pinyinContainer">
+                </div>
+        </section>
+
+        <section class="module">
+            <h2>3. Thẻ Từ Vựng (Flashcards)</h2>
+            <p>💡 <i>Nhấn vào thẻ để lật xem nghĩa tiếng Việt.</i></p>
+            <div class="flashcard-container" id="vocabContainer">
+                </div>
+        </section>
+
+        <section class="module">
+            <h2>4. Luyện Nghe Thực Tế</h2>
+            <div class="video-container">
+                <iframe src="https://www.youtube.com/embed/5D3HnBtoTks" title="Luyện nghe tiếng Trung" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
